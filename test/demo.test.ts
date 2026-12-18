@@ -13,7 +13,7 @@ const text = async (path: string, w = demo) => {
 };
 
 test("every page draws, says it's a demo, isn't indexed, and every link stays in the demo or goes to dovre.dev", async () => {
-  const pages = ["/", "/prs", "/deploys", "/agents", "/packs", "/settings", "/stats", "/todo", "/bino", "/shop", "/shop/tickets/t-101", "/linear", "/elsewhere/linear.app/northwind/issue/NW-142"];
+  const pages = ["/", "/prs", "/deploys", "/agents", "/packs", "/settings", "/stats", "/todo", "/shop", "/shop/tickets/t-101", "/linear", "/elsewhere/linear.app/northwind/issue/NW-142"];
   for (const path of pages) {
     const res = await demo.fetch(at(path));
     assert.equal(res.status, 200, path);
@@ -64,21 +64,8 @@ test("Linear: the waiting deploy's changelog links the issues it names", async (
   assert.match(await text("/elsewhere/linear.app/northwind/issue/NW-118"), /opens <strong>NW-118<\/strong> on linear\.app/);
 });
 
-const ask = (q: string, w = demo) => w.fetch(at("/bino/new", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ text: q }).toString() }));
-
-test("Bino answers what's on my Linear from what the pack read, and its other answers still work", async () => {
-  const res = await ask("what's on my Linear?");
-  assert.equal(res.status, 200);
-  const page = await res.text();
-  assert.match(page, /4 open Linear issues \(1 urgent\)/);
-  assert.match(page, /NW-142/);
-  assert.match(page, /cycle 14 is 58% done/);
-  assert.match(page, /2 issues wait for triage/);
-  assert.match(await (await ask("what's red?")).text(), /northwind\/catalog/);
-});
-
 test("Linear writes stop at the read-only page; nothing is kept", async () => {
-  for (const path of ["/bino/c/d0e0b001-0000-4000-8000-000000000001/act/0/0", "/linear"]) {
+  for (const path of ["/linear"]) {
     const res = await demo.fetch(at(path, { method: "POST", headers: { origin: "https://demo.dovre.dev" } }));
     assert.equal(res.status, 403, path);
     assert.match(await res.text(), /Read-only demo/);
@@ -98,18 +85,9 @@ test("the made-up data has no markup; hostile Linear data (tests only) stays ine
     assert.ok(!page.includes("<script>alert(1)"), `${path}: script`);
     assert.ok(!page.includes("<img src=x"), `${path}: img`);
   }
-  const said = await (await ask("what's on my linear", w)).text();
-  assert.ok(!said.includes("<script>alert(1)") && !said.includes("<img src=x"), "Bino's answer");
 });
 
-test("the avatar (dovre-packs) is off: not in Today's header or on Bino's button, still listed on the Packs page", async () => {
-  const today = await text("/");
-  assert.doesNotMatch(today, /class="av-hero/);
-  assert.doesNotMatch(today, /data-av="dock"/);
-  assert.match(await text("/packs"), /[Aa]vatar/);
-});
-
-test("visits: browser page loads, opens from dovre.dev and Bino questions count; nothing about the visitor is sent", async () => {
+test("visits: browser page loads and opens from dovre.dev count; nothing about the visitor is sent", async () => {
   const nav = (path: string, referer?: string) =>
     at(path, { headers: { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document", ...(referer ? { referer } : {}), "user-agent": "Mozilla/5.0", "cf-connecting-ip": "203.0.113.9" } });
   assert.deepEqual(demoHits(nav("/", "https://dovre.dev/pricing/")), [{ event: "demo-page", key: "today" }, { event: "demo-open", key: "site" }]);
@@ -117,7 +95,7 @@ test("visits: browser page loads, opens from dovre.dev and Bino questions count;
   assert.deepEqual(demoHits(nav("/agents/x")), [{ event: "demo-page", key: "agents" }, { event: "demo-open", key: "other" }]);
   assert.deepEqual(demoHits(nav("/%3Cscript%3E", "https://demo.dovre.dev/")), []);
   assert.deepEqual(demoHits(at("/prs")), [], "not a browser navigation: a crawler or the page's own fetch");
-  assert.deepEqual(demoHits(at("/bino/new", { method: "POST" })), [{ event: "demo-bino" }]);
+  assert.deepEqual(demoHits(at("/bino/new", { method: "POST" })), [], "a POST counts for nothing");
   assert.deepEqual(demoHits(at("/settings", { method: "POST" })), []);
 
   const sent: unknown[] = [];

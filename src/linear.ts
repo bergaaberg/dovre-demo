@@ -4,7 +4,6 @@
  * answer "done" but nothing is kept.
  */
 import { createLinearPack } from "dovre-packs/packs/linear/index.ts";
-import { type LinearKept, PRIORITY } from "dovre-packs/packs/linear/data.ts";
 
 export const LINEAR_WORKSPACE = "northwind";
 export const LINEAR_TEAM = { key: "NW", name: "Northwind Web" };
@@ -93,18 +92,4 @@ export const linearHref = (key: string) => `/elsewhere/linear.app/${LINEAR_WORKS
 
 export function demoLinearPack(data?: (now?: number) => ReturnType<typeof linearFixtures>) {
   return createLinearPack({ fetchFn: fakeLinear(data), issueHref: linearHref });
-}
-
-/** Bino's scripted answer to "what's on my Linear?", counted from what the pack read. */
-export function answerLinear(k: LinearKept | undefined): string {
-  if (!k?.ok) return "Linear hasn't answered yet.";
-  if (!k.mine.length) return "Nothing on Linear is assigned to you.";
-  const lines = k.mine.map((i) => `• **${i.key}** ${i.title} — ${i.state}, ${PRIORITY[i.priority] ?? "No priority"}`);
-  const urgent = k.mine.filter((i) => i.priority === 1).length;
-  const out = [`You have ${k.mine.length} open Linear ${k.mine.length === 1 ? "issue" : "issues"}${urgent ? ` (${urgent} urgent)` : ""}:\n\n${lines.join("\n")}`];
-  for (const t of k.teams) {
-    if (t.cycle) out.push(`${t.name}'s cycle ${t.cycle.number} is ${t.cycle.progress}% done (${t.cycle.completed} of ${t.cycle.issues}).`);
-    if (t.untriaged.length) out.push(`${t.untriaged.length} ${t.untriaged.length === 1 ? "issue waits" : "issues wait"} for triage in ${t.key}.`);
-  }
-  return out.join("\n\n");
 }
